@@ -104,6 +104,26 @@ cd ~/projects/mosaic
 # compose intro + five chapter clips + outro, then mux
 ```
 
+## Site film
+
+The third cut is **36s**, 1920×1080, 30fps. Real site section captures from
+`demo/site-film/shots/` are placed on 3D planes with a moving camera, grain,
+floor grid, masked image reveals and kinetic type. It is not a raw screen
+recording. Render through Klieg:
+
+```bash
+cd ~/projects/hermes-klieg
+/home/lakshaya/.venv/bin/python scripts/motion_render.py \
+  /home/lakshaya/projects/mosaic/demo/site-film/index.html \
+  ~/Videos/mosaic/mosaic-site-film.mp4 \
+  --fps 30 --duration 36 --width 1920 --height 1080 \
+  --format mp4 --music /home/lakshaya/projects/mosaic/demo/raw/site-bed.wav
+```
+
+The composition was profiled with `mosaic_taste` as a video artifact, not as a
+site build: **6.3 / medium confidence**, unpaired and not a verdict. Use the
+dimensions as calibration, not a pass mark.
+
 ## Verification
 
 - `~/Videos/mosaic/mosaic-plugin-kinetic-3d.mp4`
