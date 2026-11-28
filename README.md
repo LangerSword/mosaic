@@ -131,7 +131,7 @@ The page is verified at 1440 and 390, with no horizontal overflow and no console
 
 ## 60 second film
 
-[Read the 0.9.1 release](https://github.com/LangerSword/mosaic/releases/tag/v0.9.1): taste profiles, strict visual gates, all six layout gates, new specimens and the catalog pin. The 60-second website film is at [v0.5.0](https://github.com/LangerSword/mosaic/releases/tag/v0.5.0). There are three current cuts: a 30-second kinetic 3D plugin film and a 36-second site film, both rendered frame by frame through Klieg's motion renderer with no Blender, plus a 21-second component reel recorded from the live forge: paper plane, swipe confirm, download ring, checklist, magnetic link and cursor lens.
+[Read the 0.9.1 release](https://github.com/LangerSword/mosaic/releases/tag/v0.9.1): taste profiles, strict visual gates, all six layout gates, new specimens and the catalog pin. The 60-second website film is at [v0.5.0](https://github.com/LangerSword/mosaic/releases/tag/v0.5.0). The current cut is the 30-second kinetic 3D plugin film, rendered frame by frame through Klieg's motion renderer with no Blender. It is the only demo video linked from this repo.
 
 ## Reference study and independence
 

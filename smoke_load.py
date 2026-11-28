@@ -13,10 +13,14 @@ ROOT = Path(__file__).resolve().parent
 class RecordingContext:
     def __init__(self):
         self.tools = {}
+        self.skills = {}
         self.hooks = []
 
     def register_tool(self, **kwargs):
         self.tools[kwargs["name"]] = kwargs
+
+    def register_skill(self, **kwargs):
+        self.skills[kwargs["name"]] = kwargs
 
     def register_hook(self, name, fn):
         self.hooks.append((name, fn))
@@ -42,8 +46,12 @@ def main():
                 "mosaic_score", "mosaic_taste", "mosaic_visual"}
     assert set(ctx.tools) == declared, (set(ctx.tools), declared)
     assert not ctx.hooks
+    assert len(ctx.skills) == 23, sorted(ctx.skills)
+    assert all(str(item["path"]).endswith("SKILL.md") for item in ctx.skills.values())
+    assert all(item["description"] for item in ctx.skills.values())
     idx = json.loads(ctx.tools["mosaic_index"]["handler"]({}))
     assert idx["ok"] and len(idx["families"]) == 13
+    assert idx["version"] == module.__version__
     comps = json.loads(ctx.tools["mosaic_components"]["handler"]({"family": "press"}))
     assert comps["ok"] and comps["count"] >= 5
     stacks = json.loads(ctx.tools["mosaic_stacks"]["handler"]({}))

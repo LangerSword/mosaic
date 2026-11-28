@@ -6,6 +6,11 @@ import hashlib
 import json
 
 try:
+    from .mosaic_version import __version__
+except ImportError:  # standalone CLI / tests
+    from mosaic_version import __version__
+
+try:
     from .mosaic_audit import audit_path, audit_source
     from .mosaic_critique import critique_path, critique_source
     from .mosaic_data import BASE_TOKENS, COMPONENTS, FAMILIES, MOODS
@@ -152,7 +157,7 @@ def h_index(args: dict) -> str:
     return _j({
         "ok": True,
         "plugin": "mosaic",
-        "version": "0.9.1",
+        "version": __version__,
         "families": [
             {"id": f["id"], "name": f["name"], "skill": f["skill"],
              "signature": f["signature"], "use_when": f["use_when"], "avoid": f["avoid"]}
