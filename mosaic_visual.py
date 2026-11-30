@@ -21,15 +21,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:
+    from .mosaic_url_safety import is_loopback_url
+except ImportError:  # standalone CLI / tests
+    from mosaic_url_safety import is_loopback_url
+
 RUNNER = Path(__file__).with_name("mosaic_visual_runner.py")
 MAX_TIMEOUT = 75
 
 
+def _hermes_home() -> Path:
+    """Resolve the active Hermes home, including profiles and custom homes."""
+    explicit = os.environ.get("HERMES_HOME")
+    if explicit:
+        return Path(explicit).expanduser()
+    try:
+        from hermes_constants import get_hermes_home
+        return Path(get_hermes_home())
+    except ImportError:
+        return Path.home() / ".hermes"
+
+
 def _data_root() -> Path:
-    override = os.environ.get("HERMES_PLUGIN_DATA")
-    if override:
-        return Path(override).expanduser() / "mosaic" / "visual"
-    return Path.home() / ".hermes" / "plugin-data" / "mosaic" / "visual"
+    return _hermes_home() / "plugin-data" / "mosaic" / "visual"
 
 
 def _python_with_playwright() -> str | None:
@@ -70,6 +84,8 @@ def _target(target: str) -> tuple[str, str]:
         raise ValueError("target must be a URL or a local .html file")
     target = target.strip()
     if target.startswith(("http://", "https://")):
+        if not is_loopback_url(target):
+            raise ValueError("visual targets must be local: use a file or a loopback dev server (localhost, 127.0.0.1 or ::1)")
         return target, target
     path = Path(target).expanduser().resolve()
     if path.is_dir():

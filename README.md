@@ -23,7 +23,7 @@ It is not a template library, a cloner, or a moodboard generator. It gives the a
   - `mosaic_visual`: render a URL or local page in Chromium; return two screenshots, hard-gate results, contrast/overlap/focus/reduced-motion evidence and a bounded `visual_guarantee`.
 - **A CLI** over the same handlers, for a demo or CI without Hermes.
 
-No network calls, no API keys, no telemetry, no copied assets. The visual gate is the only renderer: it runs a page the caller already built, locally, and needs Playwright Chromium in a browser-capable Python.
+No outbound network calls, no API keys, no telemetry, no copied assets. The visual gate is the only renderer: it renders a page the caller already built, either from a local file or a loopback dev server, and needs Playwright Chromium in a browser-capable Python. Remote pages, LAN hosts and cloud-metadata endpoints are refused at the target and at every subresource.
 
 ## Install
 

@@ -35,10 +35,22 @@ def _path_source(path: str) -> tuple[str | None, str]:
     try:
         source = p.read_text(encoding="utf-8", errors="replace")[:MAX_CHARS]
         if p.suffix.lower() in {".html", ".htm"}:
-            for href in re.findall(r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)', source, re.I):
-                if href.startswith(("http://", "https://", "data:", "#")):
+            base = p.parent.resolve()
+            for href in re.findall(
+                r'<link\b[^>]{0,512}?\brel\s*=\s*["\']stylesheet["\'][^>]{0,512}?\bhref\s*=\s*["\']([^"\']+)',
+                source,
+                re.I,
+            ):
+                if href.startswith(("http://", "https://", "data:", "#", "/")):
                     continue
-                css = (p.parent / href.split("?")[0]).resolve()
+                path_part = href.split("?", 1)[0].split("#", 1)[0]
+                if not path_part.lower().endswith(".css"):
+                    continue
+                css = (base / path_part).resolve()
+                try:
+                    css.relative_to(base)
+                except ValueError:
+                    continue
                 if css.is_file():
                     source += "\n/* linked: " + href + " */\n" + css.read_text(encoding="utf-8", errors="replace")
         return source[:MAX_CHARS], str(p)

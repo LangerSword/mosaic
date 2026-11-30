@@ -2,8 +2,9 @@
 """Render a page and return measured visual gates.
 
 Run by ``mosaic_visual.py`` in a Python that has Playwright. It writes two
-viewport screenshots and returns compact JSON. No model, no network calls are
-made by the gate itself; a page may load its own fonts.
+viewport screenshots and returns compact JSON. No model, no outbound network:
+local files and loopback dev-server requests are allowed; every remote host is
+blocked before the browser can load it.
 """
 from __future__ import annotations
 
@@ -13,6 +14,11 @@ import re
 import statistics
 import sys
 from pathlib import Path
+
+try:
+    from mosaic_url_safety import is_allowed_visual_url, is_loopback_url
+except ImportError:  # pragma: no cover - standalone script layout
+    from .mosaic_url_safety import is_allowed_visual_url, is_loopback_url
 
 try:
     from PIL import Image
@@ -264,6 +270,13 @@ def main() -> int:
     parser.add_argument("--url", required=True)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
+    if not is_loopback_url(args.url):
+        print(json.dumps({
+            "ok": False,
+            "status": "blocked_target",
+            "error": "visual targets must be local: use a file or a loopback dev server",
+        }))
+        return 2
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     viewports = [{"name": "desktop", "width": 1440, "height": 900, "mobile": False},
@@ -271,10 +284,11 @@ def main() -> int:
     report = {"ok": True, "target": args.url, "screenshots": {}, "viewports": [], "checks": [], "warnings": []}
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        browser = p.chromium.launch(headless=True)
         for viewport in viewports:
             errors: list[str] = []
             failed: list[str] = []
+            blocked: list[str] = []
             context = browser.new_context(
                 viewport={"width": viewport["width"], "height": viewport["height"]},
                 device_scale_factor=1,
@@ -286,6 +300,15 @@ def main() -> int:
             page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
             page.on("pageerror", lambda exc: errors.append(f"pageerror: {exc}"))
             page.on("requestfailed", lambda req: failed.append(req.url[:160]))
+
+            def guard_request(route) -> None:
+                if is_allowed_visual_url(route.request.url):
+                    route.continue_()
+                else:
+                    blocked.append(route.request.url[:160])
+                    route.abort()
+
+            page.route("**/*", guard_request)
             try:
                 page.goto(args.url, wait_until="load", timeout=20_000)
                 page.wait_for_timeout(650)
@@ -361,6 +384,7 @@ def main() -> int:
                     "images": metrics["images"],
                     "errors": errors[:8],
                     "failed_requests": failed[:8],
+                    "blocked_requests": blocked[:8],
                     "screenshot": str(shot),
                     "image": stats,
                     "blockers": hard_failures,

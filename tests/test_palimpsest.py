@@ -1,7 +1,9 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from mosaic_audit import audit_source
 from mosaic_data import MOODS
@@ -9,8 +11,9 @@ from mosaic_design import _tokens
 from mosaic_forge import KINDS
 from mosaic_tools import (TOOL_SPECS, h_audit, h_components, h_critique, h_design, h_forge,
                          h_index, h_invent, h_recipe, h_score, h_stacks, h_study, h_taste, h_visual)
-from mosaic_taste import taste_source
-from mosaic_visual import _target
+from mosaic_taste import taste_source, _path_source
+from mosaic_url_safety import is_allowed_visual_url, is_loopback_url
+from mosaic_visual import _data_root, _target
 
 
 class IndexTests(unittest.TestCase):
@@ -247,6 +250,50 @@ class VisualTests(unittest.TestCase):
             url, label = _target(str(path))
             self.assertTrue(url.startswith("file://"))
             self.assertEqual(label, str(path.resolve()))
+
+    def test_target_accepts_loopback_dev_server(self):
+        url, label = _target("http://127.0.0.1:4322/")
+        self.assertEqual(url, "http://127.0.0.1:4322/")
+        self.assertEqual(label, url)
+
+    def test_target_rejects_remote_and_metadata_hosts(self):
+        for target in ("https://example.com/", "http://169.254.169.254/latest/meta-data/",
+                       "http://localhost.evil.test/", "http://10.0.0.1/"):
+            with self.assertRaises(ValueError):
+                _target(target)
+
+    def test_visual_url_policy_allows_local_and_blocks_remote_subresources(self):
+        self.assertTrue(is_loopback_url("http://localhost:4321/"))
+        self.assertTrue(is_loopback_url("https://127.0.0.1:4321/"))
+        self.assertTrue(is_allowed_visual_url("file:///tmp/page.html"))
+        self.assertTrue(is_allowed_visual_url("data:text/html,<h1>x</h1>"))
+        self.assertFalse(is_loopback_url("https://example.com/"))
+        self.assertFalse(is_allowed_visual_url("https://cdn.example.com/font.woff2"))
+        self.assertFalse(is_allowed_visual_url("http://169.254.169.254/latest/meta-data/"))
+
+    def test_data_root_follows_hermes_home(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {"HERMES_HOME": d}):
+            self.assertEqual(_data_root(), Path(d) / "plugin-data" / "mosaic" / "visual")
+
+    def test_taste_reads_only_css_inside_the_page_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            site = root / "site"
+            site.mkdir()
+            (site / "local.css").write_text(".local { color: #17181a; }", encoding="utf-8")
+            (root / "outside.css").write_text(".outside { color: #ff0000; }", encoding="utf-8")
+            (site / "index.html").write_text(
+                '<link rel="stylesheet" href="local.css">'
+                '<link rel="stylesheet" href="../outside.css">'
+                '<link rel="stylesheet" href="https://example.com/remote.css">',
+                encoding="utf-8",
+            )
+            source, _ = _path_source(str(site / "index.html"))
+            self.assertIsNotNone(source)
+            assert source is not None
+            self.assertIn(".local", source)
+            self.assertNotIn(".outside", source)
+            self.assertNotIn(".remote", source)
 
     def test_target_rejects_non_html(self):
         with tempfile.TemporaryDirectory() as d:
