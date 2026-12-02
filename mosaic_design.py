@@ -107,47 +107,47 @@ DOMAIN_COPY = {
     "developer": {
         "headline": "Make the system legible.",
         "subhead": "The interface, the traces and the contracts that make it run.",
-        "nav": ("index", "systems", "contact"),
-        "cta": "Open the index",
+        "nav": ("projects", "docs", "contact"),
+        "cta": "See the projects",
         "secondary": "Read the method",
         "artifact": "trace",
     },
     "data": {
         "headline": "What the system is doing.",
         "subhead": "A readable signal, its source and the caveat that keeps it honest.",
-        "nav": ("signal", "sources", "notes"),
-        "cta": "Inspect the signal",
+        "nav": ("data", "sources", "notes"),
+        "cta": "See the data",
         "secondary": "Read the source",
         "artifact": "signal",
     },
     "commerce": {
         "headline": "Objects with a history.",
         "subhead": "A small collection, its materials and the details that survive a second look.",
-        "nav": ("collection", "details", "visit"),
-        "cta": "Enter the collection",
+        "nav": ("shop", "details", "visit"),
+        "cta": "Shop the collection",
         "secondary": "Read the notes",
         "artifact": "objects",
     },
     "editorial": {
         "headline": "Read the room.",
         "subhead": "A small catalogue of writing and the reasons it belongs together.",
-        "nav": ("reading", "archive", "contact"),
-        "cta": "Open the catalogue",
+        "nav": ("writing", "archive", "contact"),
+        "cta": "Read the writing",
         "secondary": "Read the method",
         "artifact": "excerpt",
     },
     "media": {
         "headline": "A programme, not a playlist.",
         "subhead": "A sequence of work with a current cue, a running order and a reason for each move.",
-        "nav": ("programme", "stage", "notes"),
-        "cta": "Cue the programme",
+        "nav": ("work", "schedule", "contact"),
+        "cta": "See the work",
         "secondary": "Read the notes",
         "artifact": "programme",
     },
     "game": {
         "headline": "The table is the product.",
         "subhead": "A hand, a rule and a clear consequence; the play is the proof.",
-        "nav": ("table", "rules", "play"),
+        "nav": ("play", "rules", "about"),
         "cta": "Take a seat",
         "secondary": "Read the rules",
         "artifact": "table",
@@ -155,7 +155,7 @@ DOMAIN_COPY = {
     "portfolio": {
         "headline": "The work, in the open.",
         "subhead": "Selected work, notes and the process behind them.",
-        "nav": ("work", "notes", "contact"),
+        "nav": ("work", "about", "contact"),
         "cta": "Start a conversation",
         "secondary": "Inspect the work",
         "artifact": "index",
@@ -163,7 +163,7 @@ DOMAIN_COPY = {
     "service": {
         "headline": "A practice, not a pitch.",
         "subhead": "The work, the method and the people who make it possible.",
-        "nav": ("work", "method", "contact"),
+        "nav": ("work", "process", "contact"),
         "cta": "Start a conversation",
         "secondary": "Read the method",
         "artifact": "index",
@@ -171,8 +171,8 @@ DOMAIN_COPY = {
     "generic": {
         "headline": "A clearer way through.",
         "subhead": "One artifact, one action and the evidence that makes it worth using.",
-        "nav": ("index", "proof", "contact"),
-        "cta": "Open the index",
+        "nav": ("features", "docs", "contact"),
+        "cta": "See how it works",
         "secondary": "Read the proof",
         "artifact": "index",
     },
@@ -185,9 +185,9 @@ def _domain_copy(domain_id: str, brief: str) -> dict:
         copy.update({
             "headline": "Type, set to work.",
             "subhead": "A working specimen of letterforms, the pages they carry and the thinking behind them.",
-            "nav": ("specimens", "process", "contact"),
+            "nav": ("work", "process", "contact"),
             "artifact": "specimen",
-            "cta": "Open the specimen",
+            "cta": "See the work",
             "secondary": "Read the practice",
         })
     return copy
@@ -820,11 +820,11 @@ h2 {{ max-width: 14ch; margin: 0; font-family: var(--display-font); font-size: c
     <div><p class="kicker" data-slot="audience">{audience}</p><h1 id="title" data-slot="headline">{headline}</h1><p class="deck" data-slot="thesis">{subhead}</p><a class="act" href="#proof" data-slot="action">{cta} ↗</a></div>
     <aside class="artifact" data-artifact="{html.escape(copy['artifact'])}" aria-label="design artifact">{artifact}</aside>
   </section>
-  <section class="shell proof" id="proof" data-reveal aria-labelledby="proof-title"><p class="eyebrow">evidence / 01–03</p><h2 id="proof-title" data-slot="proof-title">Three artifacts, not three feature cards.</h2><div class="proof-grid">{''.join(f'<div class="proof-item"><span>0{i+1} / {html.escape(obj)}</span><b>{html.escape(obj.title())}</b></div>' for i, obj in enumerate(objects))}</div></section>
-  <section class="shell signature" id="signature" data-reveal aria-labelledby="signature-title"><div><p class="eyebrow">signature / scan to specimen</p><h2 id="signature-title" data-slot="signature-title">One input. One change.</h2><div>{options}</div></div><div class="readout" aria-live="polite"><span class="eyebrow">selected</span><strong data-readout-title>{html.escape(objects[0].title())}</strong><p data-readout-note>Replace this note with the real artifact. No invented metrics.</p></div></section>
-  <section class="shell close" id="close" data-reveal><p class="eyebrow">the next move</p><h2>{cta}.</h2><a class="act" href="#main" data-slot="close-action">{copy['secondary']} ↗</a></section>
+  <section class="shell proof" id="proof" data-reveal aria-labelledby="proof-title"><h2 id="proof-title" data-slot="proof-title">{html.escape(nav[0].capitalize())}</h2><div class="proof-grid">{''.join(f'<div class="proof-item"><b>{html.escape(obj.title())}</b><span><time data-slot="date">year</time> · <a data-slot="proof-link" href="#">link to the real thing</a></span></div>' for obj in objects)}</div></section>
+  <section class="shell signature" id="signature" data-reveal aria-labelledby="signature-title"><div><h2 id="signature-title" data-slot="signature-title">{html.escape(nav[1].capitalize())}</h2><div>{options}</div></div><div class="readout" aria-live="polite"><span class="eyebrow">selected</span><strong data-readout-title>{html.escape(objects[0].title())}</strong><p data-readout-note>Replace this note with the real artifact. No invented metrics.</p></div></section>
+  <section class="shell close" id="close" data-reveal><h2>{html.escape(nav[2].capitalize())}</h2><a class="act" href="#main" data-slot="close-action">{copy['secondary']} ↗</a></section>
 </main>
-<footer class="shell foot"><span>one principle / one artifact / one action</span><span>replace the content slots before shipping</span></footer>
+<footer class="shell foot"><span data-slot="footer">replace the content slots before shipping</span></footer>
 <script>
 const cues = [...document.querySelectorAll('[data-cue]')];
 const readoutTitle = document.querySelector('[data-readout-title]');
