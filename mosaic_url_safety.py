@@ -7,7 +7,9 @@ and the subresource guard cannot drift apart.
 """
 from __future__ import annotations
 
-from urllib.parse import urlsplit
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from urllib.request import url2pathname
 
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 SAFE_SCHEMES = {"data", "blob", "about", "file"}
@@ -51,3 +53,28 @@ def is_allowed_visual_url(url: str) -> bool:
     if scheme not in {"http", "https"}:
         return False
     return _host(url) in LOOPBACK_HOSTS
+
+
+def local_page_root(url: str) -> Path | None:
+    """Return the folder that owns a local file target, if any."""
+    if not isinstance(url, str) or not url.startswith("file:"):
+        return None
+    try:
+        path = Path(url2pathname(unquote(urlsplit(url).path))).resolve()
+    except (OSError, ValueError):
+        return None
+    return path.parent
+
+
+def is_allowed_visual_subresource(url: str, page_root: Path | None = None) -> bool:
+    """Allow local page subresources only from the page's own folder."""
+    if not is_allowed_visual_url(url):
+        return False
+    if page_root is None or not url.startswith("file:"):
+        return True
+    try:
+        path = Path(url2pathname(unquote(urlsplit(url).path))).resolve()
+        path.relative_to(page_root)
+    except (OSError, ValueError):
+        return False
+    return True

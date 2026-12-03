@@ -501,11 +501,11 @@ TOOL_SPECS = [
         "name": "mosaic_visual",
         "handler": h_visual,
         "emoji": "👁️",
-        "description": "Render a URL or local HTML page in Chromium and return a measured visual guarantee: screenshots, contrast, overlap, overflow, focus, reduced motion, control size and explicit blockers.",
+        "description": "Render a local .html file or a loopback dev-server URL (localhost, 127.0.0.1, ::1) in Chromium and return a measured visual guarantee: screenshots, contrast, overlap, overflow, focus, reduced motion, control size and explicit blockers.",
         "schema": {
             "type": "object",
             "properties": {
-                "target": {"type": "string", "description": "A public http(s) URL or a local .html file."},
+                "target": {"type": "string", "description": "A local .html file or a loopback dev-server URL (localhost, 127.0.0.1, ::1)."},
                 "source": {"type": "string", "description": "Complete HTML source to render instead of a target."},
             },
         },

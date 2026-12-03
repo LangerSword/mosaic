@@ -32,13 +32,15 @@ MAX_TIMEOUT = 75
 
 def _hermes_home() -> Path:
     """Resolve the active Hermes home, including profiles and custom homes."""
-    explicit = os.environ.get("HERMES_HOME")
-    if explicit:
-        return Path(explicit).expanduser()
     try:
         from hermes_constants import get_hermes_home
         return Path(get_hermes_home())
     except ImportError:
+        # Standalone CLI/tests run without hermes_constants; honour the
+        # explicit environment fallback only in that case.
+        explicit = os.environ.get("HERMES_HOME")
+        if explicit:
+            return Path(explicit).expanduser()
         return Path.home() / ".hermes"
 
 
@@ -81,7 +83,7 @@ def _child_env() -> dict[str, str]:
 
 def _target(target: str) -> tuple[str, str]:
     if not isinstance(target, str) or not target.strip():
-        raise ValueError("target must be a URL or a local .html file")
+        raise ValueError("target must be a local .html file or a loopback dev-server URL")
     target = target.strip()
     if target.startswith(("http://", "https://")):
         if not is_loopback_url(target):

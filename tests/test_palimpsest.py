@@ -1,18 +1,20 @@
 import json
 import os
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from mosaic_audit import audit_source
 from mosaic_data import MOODS
 from mosaic_design import _tokens
 from mosaic_forge import KINDS
 from mosaic_tools import (TOOL_SPECS, h_audit, h_components, h_critique, h_design, h_forge,
                          h_index, h_invent, h_recipe, h_score, h_stacks, h_study, h_taste, h_visual)
 from mosaic_taste import taste_source, _path_source
-from mosaic_url_safety import is_allowed_visual_url, is_loopback_url
+from mosaic_url_safety import (is_allowed_visual_subresource, is_allowed_visual_url,
+                               is_loopback_url, local_page_root)
 from mosaic_visual import _data_root, _target
 
 
@@ -272,8 +274,37 @@ class VisualTests(unittest.TestCase):
         self.assertFalse(is_allowed_visual_url("http://169.254.169.254/latest/meta-data/"))
 
     def test_data_root_follows_hermes_home(self):
-        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {"HERMES_HOME": d}):
-            self.assertEqual(_data_root(), Path(d) / "plugin-data" / "mosaic" / "visual")
+        with tempfile.TemporaryDirectory() as env_home, tempfile.TemporaryDirectory() as profile_home:
+            fake = types.ModuleType("hermes_constants")
+            setattr(fake, "get_hermes_home", lambda: profile_home)
+            with patch.dict(os.environ, {"HERMES_HOME": env_home}), patch.dict(sys.modules, {"hermes_constants": fake}):
+                self.assertEqual(_data_root(), Path(profile_home) / "plugin-data" / "mosaic" / "visual")
+
+    def test_visual_subresources_stay_inside_the_page_folder(self):
+        with tempfile.TemporaryDirectory() as site_dir, tempfile.TemporaryDirectory() as outside_dir:
+            site = Path(site_dir)
+            outside = Path(outside_dir)
+            page = site / "index.html"
+            page.write_text("<h1>Read the room.</h1>", encoding="utf-8")
+            local_css = site / "local.css"
+            local_css.write_text(".local { color: #17181a; }", encoding="utf-8")
+            outside_css = outside / "outside.css"
+            outside_css.write_text(".outside { color: #ff0000; }", encoding="utf-8")
+
+            root = local_page_root(page.as_uri())
+            self.assertIsNotNone(root)
+            self.assertTrue(is_allowed_visual_subresource(local_css.as_uri(), root))
+            self.assertFalse(is_allowed_visual_subresource(outside_css.as_uri(), root))
+            self.assertTrue(is_allowed_visual_subresource("data:text/css,.x{}", root))
+
+    def test_visual_tool_description_names_only_local_targets(self):
+        spec = next(s for s in TOOL_SPECS if s["name"] == "mosaic_visual")
+        self.assertIn("loopback", spec["description"].lower())
+        self.assertIn("local .html", spec["description"].lower())
+        target = spec["schema"]["properties"]["target"]["description"].lower()
+        self.assertIn("local .html", target)
+        self.assertIn("loopback", target)
+        self.assertNotIn("public http", target)
 
     def test_taste_reads_only_css_inside_the_page_folder(self):
         with tempfile.TemporaryDirectory() as d:

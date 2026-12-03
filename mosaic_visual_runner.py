@@ -10,15 +10,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import statistics
-import sys
 from pathlib import Path
 
 try:
-    from mosaic_url_safety import is_allowed_visual_url, is_loopback_url
+    from mosaic_url_safety import (is_allowed_visual_subresource, is_loopback_url,
+                                   local_page_root)
 except ImportError:  # pragma: no cover - standalone script layout
-    from .mosaic_url_safety import is_allowed_visual_url, is_loopback_url
+    from .mosaic_url_safety import (is_allowed_visual_subresource, is_loopback_url,
+                                    local_page_root)
 
 try:
     from PIL import Image
@@ -270,6 +270,7 @@ def main() -> int:
     parser.add_argument("--url", required=True)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
+    file_root = local_page_root(args.url)
     if not is_loopback_url(args.url):
         print(json.dumps({
             "ok": False,
@@ -302,15 +303,19 @@ def main() -> int:
             page.on("requestfailed", lambda req: failed.append(req.url[:160]))
 
             def guard_request(route) -> None:
-                if is_allowed_visual_url(route.request.url):
+                request_url = route.request.url
+                if is_allowed_visual_subresource(request_url, file_root):
                     route.continue_()
                 else:
-                    blocked.append(route.request.url[:160])
+                    blocked.append(request_url[:160])
                     route.abort()
 
             page.route("**/*", guard_request)
             try:
                 page.goto(args.url, wait_until="load", timeout=20_000)
+                navigation_left_local = not is_allowed_visual_subresource(page.url, file_root)
+                if navigation_left_local:
+                    blocked.append(page.url[:160])
                 page.wait_for_timeout(650)
                 metrics = page.evaluate(MEASURE_JS)
                 shot = out / f"{viewport['name']}-{viewport['width']}.png"
@@ -335,6 +340,8 @@ def main() -> int:
                 motion = page.evaluate(MOTION_JS)
 
                 hard_failures = []
+                if navigation_left_local:
+                    hard_failures.append("navigation left the local target")
                 if errors:
                     hard_failures.append(f"{len(errors)} console/page errors")
                 if metrics["document"]["width"] > metrics["document"]["clientWidth"] + 1:
